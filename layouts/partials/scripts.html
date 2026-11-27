@@ -209,10 +209,51 @@
     const searchInput = document.querySelector('#search-page-input');
     const searchResults = document.querySelector('#search-results');
     if (searchInput && searchResults) {
+      const initialQuery = new URLSearchParams(window.location.search).get('q');
+      if (initialQuery && !searchInput.value) {
+        searchInput.value = initialQuery.trim();
+      }
+      const syncQueryParam = (rawQuery) => {
+        if (!window.history || !window.history.replaceState) return;
+        try {
+          const nextUrl = new URL(window.location.href);
+          const trimmed = rawQuery.trim();
+          if (trimmed) nextUrl.searchParams.set('q', trimmed);
+          else nextUrl.searchParams.delete('q');
+          window.history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+        } catch (error) { /* ignore history errors */ }
+      };
       fetch('{{ "index.json" | relLangURL }}').then((response) => response.json()).then((pages) => {
-        const render = () => {
-          const query = searchInput.value.trim().toLowerCase();
-          const matches = query ? pages.filter((page) => (page.title + ' ' + page.summary).toLowerCase().includes(query)) : pages.slice(0, 8);
+        const render = (syncUrl = false) => {
+          const rawQuery = searchInput.value;
+          if (syncUrl) syncQueryParam(rawQuery);
+          const query = rawQuery.trim().toLowerCase();
+          const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+          const matches = tokens.length
+            ? pages
+                .map((page, index) => {
+                  const titleText = (page.title || '').toLowerCase();
+                  const metaText = [
+                    page.summary || '',
+                    page.sectionLabel || '',
+                    ...(Array.isArray(page.categories) ? page.categories : []),
+                    ...(Array.isArray(page.tags) ? page.tags : [])
+                  ].join(' ').toLowerCase();
+                  const bodyText = (page.content || '').toLowerCase();
+                  const haystack = `${titleText} ${metaText} ${bodyText}`;
+                  if (!tokens.every((token) => haystack.includes(token))) return null;
+                  let score = 0;
+                  tokens.forEach((token) => {
+                    if (titleText.includes(token)) score += 10;
+                    else if (metaText.includes(token)) score += 5;
+                    else score += 1;
+                  });
+                  return { page, score, index };
+                })
+                .filter(Boolean)
+                .sort((a, b) => (b.score - a.score) || (a.index - b.index))
+                .map((item) => item.page)
+            : pages.slice(0, 8);
           searchResults.replaceChildren();
           if (!matches.length) {
             const empty = document.createElement('p');
@@ -236,8 +277,8 @@
             searchResults.append(result);
           });
         };
-        searchInput.addEventListener('input', render);
-        render();
+        searchInput.addEventListener('input', () => render(true));
+        render(false);
       }).catch(() => {
         searchResults.replaceChildren();
         const unavailable = document.createElement('p');

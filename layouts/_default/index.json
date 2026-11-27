@@ -4,6 +4,25 @@
     {{- if $index }},{{ end -}}
     {{- $summary := $page.Params.summary | markdownify | plainify -}}
     {{- if not $summary }}{{ $summary = $page.Summary | plainify }}{{ end -}}
-    {"title": {{ $page.Title | jsonify }}, "url": {{ $page.RelPermalink | jsonify }}, "summary": {{ $summary | jsonify }}, "section": {{ $page.Section | jsonify }}, "sectionLabel": {{ i18n $page.Section | jsonify }}}
+    {{- $cats := slice -}}
+    {{- range slice "product-categories" "solution-categories" "project-categories" "news-categories" "categories" -}}
+      {{- with (index $page.Params .) -}}
+        {{- if reflect.IsSlice . -}}
+          {{- range . }}{{- if not (in $cats .) }}{{ $cats = $cats | append . }}{{ end -}}{{ end -}}
+        {{- else -}}
+          {{- if not (in $cats .) }}{{ $cats = $cats | append . }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $tags := slice -}}
+    {{- with $page.Params.tags -}}
+      {{- if reflect.IsSlice . -}}
+        {{- range . }}{{- if not (in $tags .) }}{{ $tags = $tags | append . }}{{ end -}}{{ end -}}
+      {{- else -}}
+        {{- $tags = $tags | append . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $plainContent := $page.Plain | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {"title": {{ $page.Title | jsonify }}, "url": {{ $page.RelPermalink | jsonify }}, "summary": {{ $summary | jsonify }}, "section": {{ $page.Section | jsonify }}, "sectionLabel": {{ i18n $page.Section | jsonify }}, "categories": {{ $cats | jsonify }}, "tags": {{ $tags | jsonify }}, "content": {{ $plainContent | jsonify }}}
   {{- end -}}
 ]
