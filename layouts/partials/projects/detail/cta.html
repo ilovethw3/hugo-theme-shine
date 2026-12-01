@@ -1,9 +1,14 @@
 {{ $page := .page }}
 {{ if or $page.Params.ctaTitle site.Params.features.quoteForm }}
+  {{ $buttonUrl := $page.Params.ctaButtonUrl | default "contact/" }}
+  {{ $href := $buttonUrl | relLangURL }}
+  {{ if and (eq (trim $buttonUrl "/") "contact") $page.IsPage }}
+    {{ $href = printf "%s?%s" $href (querify "interest" "project" "product" $page.Title "from" $page.RelPermalink) }}
+  {{ end }}
 <section class="cta-section project-detail-cta">
   <div class="container cta-section__inner">
     <div><span class="eyebrow">{{ $page.Params.ctaEyebrow | default (i18n "getInTouch") }}</span><h2>{{ $page.Params.ctaTitle | default (i18n "quoteTitle") }}</h2>{{ with $page.Params.ctaDescription }}<p>{{ . }}</p>{{ end }}</div>
-    <a class="button button--light" href="{{ $page.Params.ctaButtonUrl | default "contact/" | relLangURL }}">{{ $page.Params.ctaButtonLabel | default (i18n "contactUs") }} <span>↗</span></a>
+    <a class="button button--light" href="{{ $href }}">{{ $page.Params.ctaButtonLabel | default (i18n "contactUs") }} <span>↗</span></a>
   </div>
 </section>
 {{ end }}

@@ -8,11 +8,12 @@
 <form class="contact-form{{ if not $configured }} contact-form--unconfigured{{ end }}" action="{{ if $configured }}{{ $action }}{{ else }}#{{ end }}" method="post" data-contact-form data-contact-ajax="{{ if ne site.Params.forms.ajax false }}true{{ else }}false{{ end }}">
   {{ if not $configured }}<div class="contact-form__notice" role="status">{{ i18n "formNotConfigured" }}</div>{{ end }}
   <div class="contact-form__header"><span class="eyebrow">{{ $formTitle }}</span><p>{{ $formDescription }}</p></div>
+  <div class="contact-form__context" data-contact-context{{ if not $config.product }} hidden{{ end }}><span>{{ i18n "inquiryProductLabel" }}</span> <strong data-contact-context-value>{{ $config.product }}</strong></div>
   <div class="contact-form__status" data-contact-status role="status" aria-live="polite" tabindex="-1" hidden></div>
   <input type="hidden" name="subject" value="{{ $subject }}">
-  {{ with $page }}<input type="hidden" name="landingPage" value="{{ .RelPermalink }}">{{ end }}
+  <input type="hidden" name="landingPage" value="{{ with $page }}{{ .RelPermalink }}{{ end }}">
   {{ with $config.source }}<input type="hidden" name="source" value="{{ . }}">{{ end }}
-  {{ with $config.product }}<input type="hidden" name="product" value="{{ . }}">{{ end }}
+  <input type="hidden" name="product" value="{{ $config.product | default "" }}">
   {{ if ne site.Params.forms.honeypot false }}<input type="text" name="website" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">{{ end }}
   <div class="form-row">
     <label>{{ i18n "name" }}<input name="name" type="text" autocomplete="name" required></label>

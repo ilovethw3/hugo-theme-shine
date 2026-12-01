@@ -27,14 +27,15 @@
           <a class="nav-link{{ if $isActive }} is-active{{ end }}" href="{{ .URL | relLangURL }}">{{ .Name }}</a>
         {{ end }}
       {{ end }}
+      {{- $isFallbackMobile := le (len $.AllTranslations) 1 -}}
       {{- $languagePagesMobile := $.AllTranslations -}}
-      {{- if le (len $languagePagesMobile) 1 }}{{ $languagePagesMobile = site.Home.AllTranslations }}{{ end -}}
+      {{- if $isFallbackMobile }}{{ $languagePagesMobile = site.Home.AllTranslations }}{{ end -}}
       {{- if gt (len $languagePagesMobile) 1 }}
         <div class="nav-language-switcher" aria-label="{{ i18n "primaryNavigation" }}">
           {{ range $languagePagesMobile }}
             {{ $language := . }}
             {{ $href := .RelPermalink }}
-            {{ if and (ne $.Language.Lang $language.Language.Lang) (eq $.Kind "term") }}
+            {{ if and $isFallbackMobile (ne $.Language.Lang $language.Language.Lang) (eq $.Kind "term") }}
               {{ if or (eq $.Section "product-categories") (eq $.Section "solution-categories") (eq $.Section "project-categories") (eq $.Section "news-categories") }}
                 {{ $sectionPath := "products" }}
                 {{ if eq $.Section "solution-categories" }}{{ $sectionPath = "solutions" }}{{ end }}
@@ -50,8 +51,9 @@
     </nav>
     <div class="header-actions">
       {{ if and site.Params.features.search (site.Home.OutputFormats.Get "JSON") }}<a class="icon-link" href="{{ "search/" | relLangURL }}" aria-label="{{ i18n "search" }}">⌕</a>{{ end }}
+      {{- $isFallback := le (len $.AllTranslations) 1 -}}
       {{ $languagePages := $.AllTranslations }}
-      {{ if le (len $languagePages) 1 }}{{ $languagePages = site.Home.AllTranslations }}{{ end }}
+      {{ if $isFallback }}{{ $languagePages = site.Home.AllTranslations }}{{ end }}
       {{ if gt (len $languagePages) 1 }}
         <details class="language-switcher">
           <summary>{{ site.Language.LanguageName }}</summary>
@@ -59,7 +61,7 @@
             {{ range $languagePages }}
               {{ $language := . }}
               {{ $href := .RelPermalink }}
-              {{ if and (ne $.Language.Lang $language.Language.Lang) (eq $.Kind "term") }}
+              {{ if and $isFallback (ne $.Language.Lang $language.Language.Lang) (eq $.Kind "term") }}
                 {{ if or (eq $.Section "product-categories") (eq $.Section "solution-categories") (eq $.Section "project-categories") (eq $.Section "news-categories") }}
                   {{ $sectionPath := "products" }}
                   {{ if eq $.Section "solution-categories" }}{{ $sectionPath = "solutions" }}{{ end }}

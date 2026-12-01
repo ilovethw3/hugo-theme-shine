@@ -5,10 +5,15 @@
   {{ $description := $quote.description | default (i18n "quoteDescription") }}
   {{ $buttonLabel := $quote.buttonLabel | default (i18n "requestQuote") }}
   {{ $buttonUrl := $quote.buttonUrl | default "contact/" }}
+  {{ $href := $buttonUrl | relLangURL }}
+  {{ if and (eq (trim $buttonUrl "/") "contact") .IsPage (in (slice "products" "solutions" "projects") .Section) }}
+    {{ $interestMap := dict "products" "product" "solutions" "solution" "projects" "project" }}
+    {{ $href = printf "%s?%s" $href (querify "interest" (index $interestMap .Section) "product" .Title "from" .RelPermalink) }}
+  {{ end }}
   <section class="quote-section">
     <div class="container quote-section__inner">
       <div><span class="eyebrow">{{ $eyebrow }}</span><h2>{{ $title }}</h2><p>{{ $description }}</p></div>
-      <a class="button button--light" href="{{ $buttonUrl | relLangURL }}">{{ $buttonLabel }} <span>↗</span></a>
+      <a class="button button--light" href="{{ $href }}">{{ $buttonLabel }} <span>↗</span></a>
     </div>
   </section>
 {{ end }}

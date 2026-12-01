@@ -1,8 +1,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $paginator := false -}}
+{{- if and .IsSection (eq .Section "news") -}}
+  {{- $paginator = .Paginate .Pages.ByDate.Reverse -}}
+{{- else if or (and .IsSection (in (slice "products" "solutions" "projects") .Section)) (and (eq .Kind "term") (eq .Section "product-categories")) -}}
+  {{- $paginator = .Paginate .Pages.ByWeight -}}
+{{- end -}}
+{{- $canonicalURL := .Permalink -}}
+{{- $pageNumber := 1 -}}
+{{- if $paginator -}}
+  {{- $pageNumber = $paginator.PageNumber -}}
+  {{- if gt $pageNumber 1 -}}
+    {{- $canonicalURL = $paginator.URL | absURL -}}
+  {{- end -}}
+{{- end -}}
 {{ $pageTitle := .Title }}
 {{ if and (eq .Kind "taxonomy") (eq .Section "product-categories") }}{{ $pageTitle = i18n "productCategories" }}{{ end }}
 {{ if and (eq .Kind "taxonomy") (eq .Section "news-categories") }}{{ $pageTitle = i18n "newsCategories" }}{{ end }}
+{{ if gt $pageNumber 1 }}{{ $pageTitle = printf "%s · %s" $pageTitle (printf (i18n "pageNumberLabel") $pageNumber) }}{{ end }}
 {{ $description := .Description }}
 {{ if not $description }}{{ $description = .Params.summary | markdownify | plainify }}{{ end }}
 {{ $description = $description | plainify | htmlUnescape | truncate 160 }}
@@ -42,8 +57,12 @@
 <meta name="description" content="{{ $description }}">
 {{ with .Params.keywords | default site.Params.seo.keywords }}<meta name="keywords" content="{{ delimit . ", " }}">{{ end }}
 {{ if .Params.noindex }}<meta name="robots" content="noindex,follow">{{ end }}
-<link rel="canonical" href="{{ .Permalink }}">
-{{ if gt (len .AllTranslations) 1 }}{{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">{{ end }}{{ end }}
+<link rel="canonical" href="{{ $canonicalURL }}">
+{{- if $paginator -}}
+  {{- if $paginator.HasPrev }}<link rel="prev" href="{{ $paginator.Prev.URL | absURL }}">{{ end -}}
+  {{- if $paginator.HasNext }}<link rel="next" href="{{ $paginator.Next.URL | absURL }}">{{ end -}}
+{{- end -}}
+{{ if and (eq $pageNumber 1) (gt (len .AllTranslations) 1) }}{{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">{{ end }}{{ end }}
 <title>{{ if not .IsHome }}{{ $pageTitle }} · {{ end }}{{ site.Title }}</title>
 {{ with site.Params.brand.favicon }}<link rel="icon" href="{{ . | relURL }}">{{ end }}
 {{ with site.Params.analytics.customHead }}{{ . | safeHTML }}{{ end }}
@@ -73,7 +92,7 @@
 <meta property="og:locale" content="{{ site.Language.LanguageCode | default site.Language.Lang }}">
 <meta property="og:title" content="{{ $pageTitle }}">
 <meta property="og:description" content="{{ $description }}">
-<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:url" content="{{ $canonicalURL }}">
 <meta property="og:type" content="{{ if and .IsPage (not .Params.landing) }}article{{ else }}website{{ end }}">
 <meta name="twitter:card" content="{{ if $ogImage }}summary_large_image{{ else }}summary{{ end }}">
 <meta name="twitter:title" content="{{ $pageTitle }}">
@@ -91,7 +110,7 @@
   {{- if and site.Params.features.search (site.Home.OutputFormats.Get "JSON") }}{{ $website = merge $website (dict "potentialAction" (dict "@type" "SearchAction" "target" (printf "%ssearch/?q={search_term_string}" site.Home.Permalink) "query-input" "required name=search_term_string")) }}{{ end -}}
   <script type="application/ld+json">{{ $website | jsonify | safeJS }}</script>
 {{- end -}}
-{{- $pageSchema := dict "@context" "https://schema.org" "@type" "WebPage" "name" $pageTitle "url" .Permalink "description" $description -}}
+{{- $pageSchema := dict "@context" "https://schema.org" "@type" "WebPage" "name" $pageTitle "url" $canonicalURL "description" $description -}}
 {{- if and .IsPage (eq .Section "products") -}}
   {{- $pageSchema = dict "@context" "https://schema.org" "@type" "Product" "name" .Title "url" .Permalink "description" $description -}}
   {{- with $ogImage }}{{ $pageSchema = merge $pageSchema (dict "image" (slice .)) }}{{ end -}}

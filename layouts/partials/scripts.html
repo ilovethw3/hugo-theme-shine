@@ -9,7 +9,32 @@
         navigation.classList.toggle('is-open', !isOpen);
       });
     }
+    const contactQuery = new URLSearchParams(window.location.search);
+    const queryProduct = (contactQuery.get('product') || '').trim();
+    const queryInterest = (contactQuery.get('interest') || '').trim().toLowerCase();
+    const queryFrom = (contactQuery.get('from') || '').trim();
     document.querySelectorAll('[data-contact-form]').forEach((form) => {
+      if (queryProduct) {
+        const productInput = form.elements.product;
+        if (productInput && !productInput.value) productInput.value = queryProduct;
+        const contextBox = form.querySelector('[data-contact-context]');
+        const contextValue = form.querySelector('[data-contact-context-value]');
+        if (contextBox && contextValue && !contextValue.textContent.trim()) {
+          contextValue.textContent = queryProduct;
+          contextBox.hidden = false;
+        }
+        const subjectInput = form.elements.subject;
+        if (subjectInput && subjectInput.value && !subjectInput.value.includes(queryProduct)) {
+          subjectInput.value = `${subjectInput.value} - ${queryProduct}`;
+        }
+      }
+      if (queryInterest && form.elements.interest) {
+        const hasOption = Array.from(form.elements.interest.options).some((opt) => opt.value === queryInterest);
+        if (hasOption) form.elements.interest.value = queryInterest;
+      }
+      if (queryFrom && queryFrom.startsWith('/') && form.elements.landingPage) {
+        form.elements.landingPage.value = queryFrom;
+      }
       if (form.dataset.contactAjax !== 'true' || form.dataset.configured === 'false') return;
       const status = form.querySelector('[data-contact-status]');
       const submitButton = form.querySelector('button[type="submit"]');

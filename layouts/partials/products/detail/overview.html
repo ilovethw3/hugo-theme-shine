@@ -44,7 +44,8 @@
         <h1>{{ $page.Title }}</h1>
         {{ with $page.Params.summary }}<div class="lead product-detail__summary-copy">{{ . | markdownify }}</div>{{ end }}
         <div class="product-detail__actions">
-          {{ if and site.Params.features.quoteForm (ne $page.Params.showQuoteButton false) }}<a class="button button--primary" href="{{ "contact/" | relLangURL }}">{{ i18n "requestQuote" }}</a>{{ end }}
+          {{- $quoteHref := printf "%s?%s" ("contact/" | relLangURL) (querify "interest" "product" "product" $page.Title "from" $page.RelPermalink) -}}
+          {{ if and site.Params.features.quoteForm (ne $page.Params.showQuoteButton false) }}<a class="button button--primary" href="{{ $quoteHref }}">{{ i18n "requestQuote" }}</a>{{ end }}
         </div>
       </div>
     </div>
